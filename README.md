@@ -1,6 +1,6 @@
-# Div PHP ORM
+# Divengine PHP ORM
 
-Div PHP ORM is a lightweight, class-based ORM that maps database rows to PHP
+Divengine PHP ORM is a lightweight, class-based ORM that maps database rows to PHP
 objects using inheritance and reflection. It is designed for small projects
 where you want explicit mappings without a large framework.
 
