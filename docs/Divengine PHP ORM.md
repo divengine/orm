@@ -1,8 +1,8 @@
 [![Readme Card](https://github-readme-stats.vercel.app/api/pin/?username=divengine&repo=orm&show_owner=true&rand=23)](https://github.com/anuraghazra/github-readme-stats)
 
-# Div PHP ORM
+# Divengine PHP ORM
 
-Div PHP ORM provides a minimal object-relational mapping layer using classes
+Divengine PHP ORM provides a minimal object-relational mapping layer using classes
 and reflection. You define map classes that describe how database tables and
 records relate to PHP objects, and the base `orm` class provides CRUD helpers.
 

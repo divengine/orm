@@ -1,7 +1,7 @@
 {
   "name": "divengine/orm",
   "license": "GPL-3.0-or-later",
-  "description": "Div PHP Object Relational Mapping",
+  "description": "Divengine PHP Object Relational Mapping",
   "keywords": [
     "ORM",
     "DAO",

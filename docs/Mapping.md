@@ -1,6 +1,6 @@
 # Mapping guide
 
-Div PHP ORM uses class inheritance to define how database objects map to PHP
+Divengine PHP ORM uses class inheritance to define how database objects map to PHP
 objects. You describe schemas, tables, and records by extending `divengine\orm`
 and setting protected mapping fields.
 
