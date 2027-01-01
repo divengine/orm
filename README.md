@@ -69,6 +69,20 @@ $first = $list->getFirstItem('id = ?', [100]);
 
 See `docs/README.md` for installation, mapping, and usage guides.
 
+## Development
+
+Pull requests to `master` run the unit tests (PHPUnit) and PHPStan in GitHub Actions; both must pass to merge. The tests that need a database use SQLite in memory: without `pdo_sqlite` they are skipped locally.
+
+```bash
+composer install
+vendor/bin/phpunit
+vendor/bin/phpstan analyse -c phpstan.neon
+```
+
+## Releases
+
+A release is a pull request that sets the new `version` in `composer.json` (and `orm::$__version`) and adds its release note, `releases/v<version>.md`. When it is merged into `master`, GitHub Actions publishes the GitHub release `v<version>` with that note and the source archive. See [releases](releases/README.md).
+
 ## License
 
 This project is licensed under the GNU General Public License. See `LICENSE`.

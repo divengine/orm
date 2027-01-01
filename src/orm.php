@@ -19,7 +19,7 @@
  *
  * @package divengine/orm
  * @author  Rafa Rodriguez @rafageist [https://rafageist.github.io]
- * @version 1.0.0
+ * @version 1.1.0
  *
  * @link    https://divengine.com/orm
  * @link    https://github.com/divengine/orm
@@ -70,7 +70,7 @@ class orm
      *
      * @var string
      */
-    private static $__version = '1.0.0';
+    private static $__version = '1.1.0';
 
     /** @var PDO Global PDO connection for all instances of ORM or their children */
     private static $__pdo_global;
@@ -87,10 +87,10 @@ class orm
     /** @var string Map schema is the name of schema where is located your database objects */
     protected $__map_schema;
 
-    /** @var string Map identity is the SQL filter that identify records in a table (ex: id = ? ) */
+    /** @var string|null Map identity is the SQL filter that identify records in a table (ex: id = ? ) */
     protected $__map_identity;
 
-    /** @var array The data of the database object (record data or table data) */
+    /** @var mixed The data of the database object (record data or table data) */
     protected $__data;
 
     /** @var PDO Database connection with PDO */
@@ -245,7 +245,7 @@ class orm
      * @param object          $obj
      * @param string          $key
      * @param mixed           $value
-     * @param ReflectionClass $reflection
+     * @param ReflectionClass|null $reflection
      *
      * @return bool
      * @throws ReflectionException
@@ -254,7 +254,7 @@ class orm
         $obj,
         string $key,
         $value,
-        ReflectionClass $reflection = null
+        ?ReflectionClass $reflection = null
     ): bool {
 
         if ($reflection === null) {
@@ -339,11 +339,11 @@ class orm
      * @param string   $fields
      * @param int|null $limit
      * @param int|null $offset
-     * @param null     $orderBy
+     * @param string|null $orderBy
      *
      * @throws \ReflectionException
      */
-    public function loadRelated(orm $orm, $joins, $filters = '', $params = [], $fields = '*', int $limit = null, int $offset = null, $orderBy = null): void
+    public function loadRelated(orm $orm, $joins, $filters = '', $params = [], $fields = '*', ?int $limit = null, ?int $offset = null, $orderBy = null): void
     {
 
         if ($orm->getMapType() === self::TABLE) {
@@ -412,8 +412,10 @@ class orm
     public function getMapName(): string
     {
         if ($this->__map_name === null) {
+            $class = get_class($this);
+            $position = strrpos($class, '\\');
             $this->__map_name = self::getUnderScoreName(
-                pathinfo(get_class($this), PATHINFO_BASENAME)
+                $position === false ? $class : substr($class, $position + 1)
             );
         }
 
@@ -480,16 +482,16 @@ class orm
     /**
      * Load data from db
      *
-     * @param int    $limit
+     * @param int|null $limit
      *
-     * @param int    $offset
+     * @param int|null $offset
      * @param mixed  $fields
      * @param string $filters
      * @param array  $params
      *
      * @throws ReflectionException
      */
-    public function load(int $limit = null, int $offset = null, $fields = '*', $filters = '', $params = []): void
+    public function load(?int $limit = null, ?int $offset = null, $fields = '*', $filters = '', $params = []): void
     {
         self::prepareFields($fields);
         self::prepareFilter($filters);
@@ -591,8 +593,12 @@ class orm
                     foreach ($data as $itemIndex => $item) {
                         $clone = clone $obj;
                         if (get_class($this) !== $className) {
-                            if ($reflection->getMethod('setData')) {
+                            if ($reflection->hasMethod('setData')) {
                                 $clone->setData($item);
+                            } else {
+                                foreach ((array)$item as $key => $value) {
+                                    self::tryToSetProperty($clone, $key, $value, $reflection);
+                                }
                             }
                         } else {
                             foreach ($item as $key => $value) {
@@ -639,10 +645,13 @@ class orm
                         $key_underScore = self::getUnderScoreName($key);
                         $key_camelCase = self::getCamelCaseName($key);
                         $accessMethod = 'get'.ucfirst($key_camelCase);
+                        // each field on its own: a getter, or else a public property
+                        $read = false;
 
                         if ($reflection->hasMethod($accessMethod)) {
                             $method = $reflection->getMethod($accessMethod);
                             if ($method->isPublic()) {
+                                $read = true;
                                 $newValue = $obj->$accessMethod();
                                 if ($newValue !== $this->__data[$key]) {
                                     $this->__data[$key] = $newValue;
@@ -651,7 +660,7 @@ class orm
                             }
                         }
 
-                        if (!$set) {
+                        if (!$read) {
                             foreach ([$key, $key_camelCase, $key_underScore] as $propertyName) {
                                 if ($reflection->hasProperty($propertyName)) {
                                     $property = $reflection->getProperty(
@@ -730,7 +739,7 @@ class orm
 
     /**
      * @param mixed $obj
-     * @param null  $index
+     * @param int|string|null $index
      *
      * @throws ReflectionException
      */
@@ -756,9 +765,9 @@ class orm
     /**
      * Build a INSERT query
      *
-     * @param      $table
-     * @param      $data
-     * @param null $returning
+     * @param string $table
+     * @param array<string, mixed> $data
+     * @param string|null $returning
      *
      * @return string
      */
@@ -832,7 +841,7 @@ class orm
         $st->execute(array_values($values));
         $result = $st->fetchAll(PDO::FETCH_OBJ);
 
-        if (method_exists($obj, 'updateDataFromObject')) {
+        if (method_exists($obj, 'updateDataFromObject') && method_exists($obj, 'setData')) {
             $obj->updateDataFromObject();
             $obj->setData($result[0]);
         }
@@ -859,9 +868,9 @@ class orm
     /**
      * Try get property
      *
-     * @param      $obj
-     * @param      $key
-     * @param null $reflection
+     * @param object $obj
+     * @param string $key
+     * @param \ReflectionClass<object>|null $reflection
      *
      * @return mixed
      * @throws ReflectionException
@@ -898,10 +907,10 @@ class orm
     /**
      * Save object to database
      *
-     * @param null $fields
-     * @param null $identity
+     * @param array<string, mixed>|null $fields
+     * @param string|null $identity
      *
-     * @return array
+     * @return array<mixed>|null
      * @throws ReflectionException
      */
     public function save($fields = null, $identity = null)
@@ -930,7 +939,7 @@ class orm
             $sql = 'UPDATE '.$this->getMapName().' SET '.implode(', ', $sets).' WHERE '.$identity;
 
             $st = $this->db()->prepare($sql);
-            $st->execute(array_values($fields));
+            $st->execute($fields);
 
             $result = $st->fetchAll(PDO::FETCH_OBJ);
 
@@ -1090,16 +1099,11 @@ class orm
      */
     public static function processMetaQuery($metaQuery, $args)
     {
-        $t1 = microtime(true);
         $processor = self::$__meta_query_processor;
         $query = $metaQuery;
         if ($processor !== null) {
             $query = $processor($query, $args);
         }
-
-        echo $query."<br/>";
-        $t2 = microtime(true);
-        echo number_format($t2 - $t1, 5);
 
         return $query;
     }

@@ -1,3 +1,6 @@
+January 1, 2027
+- release 1.1.0 version: see releases/v1.1.0.md (release notes live in releases/ from now on)
+
 September 18, 2019
 - release 1.0.0 version
 - release 0.2.0 version
