@@ -561,6 +561,11 @@ class orm
     public function setData($data): void
     {
         if (empty($data)) {
+            // an empty result replaces what was loaded before
+            if (is_array($data)) {
+                $this->__data = [];
+            }
+
             return;
         }
 

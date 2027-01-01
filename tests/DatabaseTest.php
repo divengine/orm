@@ -70,7 +70,10 @@ class DatabaseTest extends TestCase
         $this->assertSame('Orange', $products->getFirstItem('name = ?', ['Orange'])->name);
         $this->assertTrue($products->exists('price = ?', [35], $found));
         $this->assertSame('Banana', $found->name);
+        // nothing found: not the row of the previous search (before 1.1.0, it was)
         $this->assertFalse($products->exists('price = ?', [1000]));
+        $this->assertNull($products->getFirstItem('price = ?', [1000]));
+        $this->assertSame(0, $products->count());
     }
 
     public function testEachStopsAtBreak(): void
